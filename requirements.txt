@@ -1,0 +1,9 @@
+pandas>=2.2
+numpy>=1.26
+yfinance>=0.2.54
+python-telegram-bot[job-queue]==22.8
+google-genai>=1.0
+python-dotenv>=1.0
+streamlit>=1.50
+plotly>=5.24
+qrcode>=7.4

@@ -33,8 +33,13 @@ def _extract_close_series(df: pd.DataFrame, ticker: str) -> pd.Series:
 
 def fetch_snapshot(ticker: str) -> MarketSnapshot:
     symbol = ticker.upper().strip()
-    df = yf.download(symbol, period="3mo", interval="1d", auto_adjust=True, progress=False)
-    close = _extract_close_series(df, symbol)
+    try:
+        from src.data import get_price_history
+        df = get_price_history(symbol, "3mo")
+        close = _extract_close_series(df, symbol)
+    except Exception:
+        df = yf.download(symbol, period="3mo", interval="1d", auto_adjust=True, progress=False)
+        close = _extract_close_series(df, symbol)
 
     latest_close = float(close.iloc[-1])
     prev_close = float(close.iloc[-2])
