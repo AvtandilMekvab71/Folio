@@ -1,46 +1,44 @@
-﻿# Folio
+﻿# Folio — Quantitative Market Terminal & AI Alert Agent
 
-Folio combines a local quantitative stock dashboard, a Telegram watchlist and alert bot, and an exploratory CPU PyTorch notebook. Analytics are descriptive and educational, not investment advice.
+**Folio** is a quantitative market analytics dashboard and real-time Telegram alert agent built with Python, Streamlit, Plotly, SQLite, and Gemini AI. Designed for fast visual clarity and bilingual accessibility (English & Georgian), Folio combines multi-asset line analytics, automated regime detection, AI-grounded market briefings, and instant QR-code Telegram onboarding.
 
-## Setup and run
+---
 
-From the repository root in PowerShell:
+## Key Features
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-streamlit run src/dashboard.py
-```
+- **Midnight-Indigo Quantitative Terminal UI:** High-contrast dark interface featuring watchlist sparkline cards, vertical-accent KPI strips (`Latest Close`, `Daily %`, `Period %`, `20d Vol %`, `RSI-14`, `Max Drawdown`), and smooth micro-interactions.
+- **Direct-Labeled Interactive Charts:** Clean line-and-area price charts (with an optional Candlestick toggle), toggleable `SMA 20`, `SMA 50`, `Bollinger Bands`, and normalized `SPY` benchmark overlays, plus non-overlapping end-of-line stock ticker badges and a normalized multi-ticker comparison view.
+- **Bilingual Dashboard (`EN | ქართული`):** Instant session-backed toggle switching the web interface, chart labels, regime diagnostics, and AI Trend Briefings between English and Georgian (`ქართული`), while keeping the Telegram bot in English.
+- **Folio Agent QR Onboarding Modal:** Floating circular brand button in the bottom-right corner that opens a QR-first modal (`https://t.me/<BOT_USERNAME>?start=...`) for instant mobile scanning and live Telegram alert activation.
+- **Gemini AI Trend Briefings:** Grounded market summaries synthesized strictly from computed technical metrics (`SMA`, `RSI`, volatility, drawdown) and recent headlines, complete with deterministic rule-based fallbacks.
+- **Automated Telegram Bot (`src/bot.py`):** Background polling worker synced via SQLite that monitors watchlist price thresholds, serves on-demand `/summary` reports, and links directly back to focused dashboard tickers.
 
-Open http://localhost:8501. The dashboard uses a light layout with ticker analytics and watchlist comparison tabs, adjusted OHLCV candles, moving averages, Bollinger bands, RSI, annualized volatility, drawdowns, normalized performance, daily-return correlations, news, and CSV export.
+---
 
-Run the Telegram bot separately:
+## Tech Stack
 
-```powershell
-python -m src.bot
-```
+- **Frontend & Visualization:** Streamlit, Plotly, Custom CSS (`data-testid` semantic styling)
+- **Data & Quantitative Analytics:** `yfinance`, `pandas`, `numpy`
+- **AI Synthesis:** Google Gemini API
+- **Backend, Storage & Messaging:** SQLite (`data/folio_agent.db`), `python-telegram-bot`, `qrcode`, `Pillow`
 
-The bot supports `/watch TICKER [PCT]`, `/unwatch`, `/status`, `/summary`, `/check`, and plain-text tool requests. **Restart the existing bot manually after updating this code.** Installation and verification do not restart or stop it.
+---
 
-## Configuration and shared state
+## Project Structure
 
-The dashboard loads the root `.env` using python-dotenv; the bot loads its environment when started. Configure `TELEGRAM_BOT_TOKEN` for the bot and optionally `GEMINI_API_KEY` for generated summaries. Both use `gemini-3.5-flash-lite`; absent keys, API errors, and empty AI responses fall back to descriptive rules. Briefings use computed metrics and supplied headlines only.
-
-Optionally set `DASHBOARD_CHAT_ID` to an integer in your environment or `.env`. Otherwise the dashboard selects the first chat in `watchlist` by insertion order, or chat `0` if none exists. Telegram and the dashboard share `data/folio_agent.db`, including the existing `chat_id`, `ticker`, `threshold_pct` schema. Dashboard add, remove, and threshold changes use storage's helpers and are visible to the bot on its next scan. Empty watchlists display SPY, NVDA, ORCL, GOOGL, and AMD as temporary defaults; they are never persisted automatically. Adding SPY as a comparison benchmark also does not persist it.
-
-Keep the working directory at the repository root, matching storage's relative database path. The dashboard creates the `price_history` cache table on first use. Its SQLite connections use a ten-second timeout and WAL; storage's existing helper implementation is unchanged. Prices have a 900-second disk freshness window and a coverage check for the selected timeframe. Network errors return stale prices with a warning, or an empty result. Streamlit's additional 900-second cache exists only in `dashboard.py`. Refresh clears that UI cache; fresh disk prices remain reusable until expiry.
-
-Threshold alerts and `/summary` include local dashboard links such as `http://localhost:8501/?ticker=NVDA` (up to five ticker links per digest). A link preselects a ticker only when it belongs to the displayed watchlist. `localhost` refers to the device opening the link; open these links on the dashboard host. Process status reports only whether `pythonw.exe` is present, not whether Telegram polling is healthy.
-
-## Modules
-
-- `src/data.py`: shared watchlist access, ticker validation, daily adjusted price cache, normalized news, cache statistics.
-- `src/analytics.py`: SMA20/50, Bollinger bands (population standard deviation), Wilder exponentially smoothed RSI, returns, annualized 20-return volatility, drawdowns, trend classification, comparisons, and correlations. Comparison series are joined by date and forward-filled, then rebased at each series' first valid close. Correlations use observed daily returns without forward-filling prices.
-- `src/dashboard.py`: Streamlit controls, UI-only caching, Plotly charts, news, optional AI briefing, export, and bot/sync status.
-- `src/storage.py`: existing per-chat watchlist and anti-spam state persistence.
-- `src/market.py`: cached snapshots with the original yfinance fallback and unchanged alert rules. Bot volatility remains daily, preserving existing behavior; dashboard volatility is annualized.
-- `src/summarizer.py`: plain-text alert/digest generation, rule-based fallback, descriptive trend/headline context, and dashboard links.
-- `src/bot.py`: async Telegram commands and periodic scans.
-- `notebooks/01_baseline_lstm.ipynb`: exploratory PyTorch LSTM baseline. Notebook dependencies (torch, scikit-learn, matplotlib) are optional and separate from the lightweight dashboard/bot requirements.
-
-No `.env`, `data/`, or database files belong in version control.
+```text
+Folio/
+├── .streamlit/
+│   └── config.toml          # Native dark-mode theme configuration
+├── assets/                  # Brand logos and static visual assets
+├── data/                    # Local SQLite database (gitignored)
+├── src/
+│   ├── analytics.py         # Technical indicators (SMA, RSI, Volatility, Drawdown, Regime)
+│   ├── bot.py               # Telegram alert bot & deep-link handler (English)
+│   ├── dashboard.py         # Streamlit terminal UI, charts, EN/KA toggle & QR modal
+│   ├── market.py            # Market data fetching, caching & news retrieval
+│   ├── storage.py           # SQLite persistence for watchlists, thresholds & chat IDs
+│   └── summarizer.py        # Gemini AI briefing generator & rule-based fallback
+├── .env                     # Environment variables (not tracked in git)
+├── requirements.txt         # Python dependencies
+└── README.md                # Project documentation
