@@ -1,0 +1,16 @@
+.venv/
+venv/
+.env
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+data/
+*.csv
+*.parquet
+*.pt
+*.pth
+*.ckpt
+.DS_Store
+Thumbs.db
